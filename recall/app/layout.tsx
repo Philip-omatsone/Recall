@@ -3,9 +3,9 @@ import { Toaster } from "sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Recall — Your Media Diary",
+  title: "Recall — Your Cultural Diary",
   description:
-    "Log everything you consume. Books, films, TV, podcasts, music, and more. Search your history instantly.",
+    "Log everything you consume. Books, films, TV, podcasts, music, and more. Your personal cultural diary.",
 };
 
 export default function RootLayout({
@@ -15,15 +15,22 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-screen bg-warm-bg text-warm-text font-sans">
         {children}
         <Toaster
-          position="bottom-center"
+          position="top-right"
           toastOptions={{
             style: {
-              background: "#22223a",
-              border: "1px solid #33334d",
-              color: "#e8e0d0",
+              background: "#FFFFFF",
+              border: "1px solid #E8E5E0",
+              color: "#1A1A1A",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
             },
           }}
         />

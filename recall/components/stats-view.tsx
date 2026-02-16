@@ -7,11 +7,21 @@ import {
   TrendingDown,
   Minus,
   Star,
+  Flame,
   CalendarDays,
-  BarChart3,
   AlertCircle,
-  Clock,
 } from "lucide-react";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 import { MEDIA_TYPE_COLORS, MEDIA_TYPE_LABELS } from "@/lib/types";
 import type { MediaType } from "@/lib/types";
 import { MediaBadge } from "./media-badge";
@@ -28,6 +38,7 @@ interface StatsData {
     media_type: MediaType;
     rating: number;
     thumbnail_url: string | null;
+    creator?: string | null;
   }>;
   onThisDay: Array<{
     id: string;
@@ -39,6 +50,9 @@ interface StatsData {
   mostActiveDay: string | null;
   typeCounts: Record<string, number>;
   dormantTypes: Array<{ type: string; weeksAgo: number }>;
+  monthly: Array<{ month: string; count: number }>;
+  streak: number;
+  insights: string[];
 }
 
 export function StatsView() {
@@ -54,7 +68,7 @@ export function StatsView() {
           setStats(data);
         }
       } catch {
-        // Failed silently
+        // Failed
       }
       setLoading(false);
     }
@@ -65,7 +79,10 @@ export function StatsView() {
     return (
       <div className="space-y-4 animate-pulse">
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="h-24 bg-warm-surface rounded-xl" />
+          <div
+            key={i}
+            className="h-24 bg-warm-surface border border-warm-border rounded-xl"
+          />
         ))}
       </div>
     );
@@ -73,7 +90,7 @@ export function StatsView() {
 
   if (!stats) {
     return (
-      <div className="text-center py-12 text-warm-text-muted">
+      <div className="text-center py-12 text-warm-text-secondary">
         Unable to load stats.
       </div>
     );
@@ -87,148 +104,166 @@ export function StatsView() {
         : Minus;
   const trendColor =
     stats.monthTrend === "up"
-      ? "text-green-400"
+      ? "text-success"
       : stats.monthTrend === "down"
-        ? "text-red-400"
-        : "text-warm-text-muted";
+        ? "text-red-500"
+        : "text-warm-text-secondary";
+
+  // Prepare donut chart data
+  const donutData = Object.entries(stats.typeCounts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([type, count]) => ({
+      name: MEDIA_TYPE_LABELS[type as MediaType] || type,
+      value: count,
+      color: MEDIA_TYPE_COLORS[type as MediaType] || "#6B7280",
+    }));
+
+  const insightIcons: Record<string, React.ElementType> = {};
+  stats.insights.forEach((insight) => {
+    if (insight.includes("streak")) insightIcons[insight] = Flame;
+    else if (insight.includes("Most active")) insightIcons[insight] = CalendarDays;
+    else if (insight.includes("No ")) insightIcons[insight] = AlertCircle;
+  });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Header */}
+      <h2 className="font-serif text-2xl text-warm-text">
+        Your Story in Numbers
+      </h2>
+
       {/* Count cards */}
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-warm-surface border border-warm-border rounded-xl p-4 text-center">
-          <p className="text-3xl font-serif font-bold text-warm-gold">
+          <p className="text-3xl font-serif text-coral">
             {stats.allTimeCount}
           </p>
-          <p className="text-xs text-warm-text-muted mt-1">All time</p>
+          <p className="text-xs text-warm-text-tertiary mt-1">Total items</p>
         </div>
         <div className="bg-warm-surface border border-warm-border rounded-xl p-4 text-center">
-          <p className="text-3xl font-serif font-bold text-warm-text">
+          <p className="text-3xl font-serif text-warm-text">
             {stats.thisYearCount}
           </p>
-          <p className="text-xs text-warm-text-muted mt-1">This year</p>
+          <p className="text-xs text-warm-text-tertiary mt-1">This year</p>
         </div>
         <div className="bg-warm-surface border border-warm-border rounded-xl p-4 text-center">
-          <p className="text-3xl font-serif font-bold text-warm-text">
-            {stats.thisMonthCount}
-          </p>
-          <p className="text-xs text-warm-text-muted mt-1">This month</p>
-        </div>
-      </div>
-
-      {/* Pattern insight cards */}
-      <div className="space-y-2">
-        {/* Monthly trend */}
-        <div className="bg-warm-surface border border-warm-border rounded-xl p-4 flex items-center gap-3">
-          <TrendIcon size={20} className={trendColor} />
-          <p className="text-sm">
-            You&apos;ve logged{" "}
-            <span className="font-semibold text-warm-gold">
+          <div className="flex items-center justify-center gap-1">
+            <p className="text-3xl font-serif text-warm-text">
               {stats.thisMonthCount}
-            </span>{" "}
-            items this month{" "}
-            {stats.monthTrend === "up" && (
-              <span className="text-green-400">
-                &mdash; up from {stats.lastMonthCount} last month
-              </span>
-            )}
-            {stats.monthTrend === "down" && (
-              <span className="text-red-400">
-                &mdash; down from {stats.lastMonthCount} last month
-              </span>
-            )}
-            {stats.monthTrend === "same" && (
-              <span className="text-warm-text-muted">
-                &mdash; same as last month
-              </span>
-            )}
-          </p>
+            </p>
+            <TrendIcon size={16} className={trendColor} />
+          </div>
+          <p className="text-xs text-warm-text-tertiary mt-1">This month</p>
         </div>
-
-        {/* Most active day */}
-        {stats.mostActiveDay && (
-          <div className="bg-warm-surface border border-warm-border rounded-xl p-4 flex items-center gap-3">
-            <CalendarDays size={20} className="text-warm-gold" />
-            <p className="text-sm">
-              Your most active day is{" "}
-              <span className="font-semibold text-warm-gold">
-                {stats.mostActiveDay}
-              </span>
-            </p>
-          </div>
-        )}
-
-        {/* Dormant types */}
-        {stats.dormantTypes.slice(0, 2).map((dt) => (
-          <div
-            key={dt.type}
-            className="bg-warm-surface border border-warm-border rounded-xl p-4 flex items-center gap-3"
-          >
-            <AlertCircle size={20} className="text-warm-text-muted" />
-            <p className="text-sm">
-              You haven&apos;t logged any{" "}
-              <span
-                className="font-semibold"
-                style={{
-                  color:
-                    MEDIA_TYPE_COLORS[dt.type as MediaType] || "#6b7280",
-                }}
-              >
-                {MEDIA_TYPE_LABELS[dt.type as MediaType] ||
-                  dt.type}
-                s
-              </span>{" "}
-              in {dt.weeksAgo} weeks
-            </p>
-          </div>
-        ))}
       </div>
 
-      {/* Type breakdown */}
-      {Object.keys(stats.typeCounts).length > 0 && (
-        <div className="bg-warm-surface border border-warm-border rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <BarChart3 size={16} className="text-warm-gold" />
-            <h3 className="font-medium text-sm">By type</h3>
+      {/* Donut chart */}
+      {donutData.length > 0 && (
+        <div className="bg-warm-surface border border-warm-border rounded-xl p-5">
+          <h3 className="font-medium text-sm text-warm-text mb-4">
+            What you&apos;ve been into
+          </h3>
+          <div className="flex items-center gap-4">
+            <div className="w-32 h-32 shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={donutData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={30}
+                    outerRadius={55}
+                    paddingAngle={2}
+                    dataKey="value"
+                    stroke="none"
+                  >
+                    {donutData.map((entry, index) => (
+                      <Cell key={index} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex-1 space-y-1.5">
+              {donutData.map((item) => (
+                <div key={item.name} className="flex items-center gap-2">
+                  <div
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="text-xs text-warm-text-secondary flex-1">
+                    {item.name}
+                  </span>
+                  <span className="text-xs font-medium text-warm-text">
+                    {item.value}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
+        </div>
+      )}
+
+      {/* Monthly bar chart */}
+      {stats.monthly && stats.monthly.some((m) => m.count > 0) && (
+        <div className="bg-warm-surface border border-warm-border rounded-xl p-5">
+          <h3 className="font-medium text-sm text-warm-text mb-4">
+            Your Year
+          </h3>
+          <div className="h-40">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={stats.monthly}>
+                <XAxis
+                  dataKey="month"
+                  tick={{ fontSize: 10, fill: "#9CA3AF" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis hide />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#FFFFFF",
+                    border: "1px solid #E8E5E0",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                  }}
+                />
+                <Bar dataKey="count" fill="#E85D3A" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+
+      {/* Insights */}
+      {stats.insights.length > 0 && (
+        <div className="bg-warm-surface border border-warm-border rounded-xl p-5">
+          <h3 className="font-medium text-sm text-warm-text mb-3">
+            Highlights
+          </h3>
           <div className="space-y-2">
-            {Object.entries(stats.typeCounts)
-              .sort((a, b) => b[1] - a[1])
-              .map(([type, count]) => {
-                const maxCount = Math.max(
-                  ...Object.values(stats.typeCounts)
-                );
-                const width = (count / maxCount) * 100;
-                return (
-                  <div key={type} className="flex items-center gap-3">
-                    <MediaBadge type={type as MediaType} />
-                    <div className="flex-1 h-2 bg-warm-bg rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${width}%`,
-                          backgroundColor:
-                            MEDIA_TYPE_COLORS[type as MediaType] ||
-                            "#6b7280",
-                        }}
-                      />
-                    </div>
-                    <span className="text-xs text-warm-text-muted w-6 text-right">
-                      {count}
-                    </span>
-                  </div>
-                );
-              })}
+            {stats.insights.map((insight, idx) => {
+              const Icon = insightIcons[insight] || Flame;
+              return (
+                <div
+                  key={idx}
+                  className="flex items-start gap-3 p-3 bg-warm-bg rounded-lg"
+                >
+                  <Icon size={16} className="text-coral shrink-0 mt-0.5" />
+                  <p className="text-sm text-warm-text-secondary">{insight}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
       {/* Top rated */}
       {stats.topRated.length > 0 && (
-        <div className="bg-warm-surface border border-warm-border rounded-xl p-4">
+        <div className="bg-warm-surface border border-warm-border rounded-xl p-5">
           <div className="flex items-center gap-2 mb-3">
-            <Star size={16} className="fill-warm-gold text-warm-gold" />
-            <h3 className="font-medium text-sm">Top rated</h3>
+            <Star size={16} className="fill-amber-400 text-amber-400" />
+            <h3 className="font-medium text-sm">Your Favourites</h3>
           </div>
           <div className="space-y-2">
             {stats.topRated.map((entry) => (
@@ -239,17 +274,20 @@ export function StatsView() {
                     alt=""
                     width={32}
                     height={44}
-                    className="rounded object-cover"
+                    className="rounded-lg object-cover"
                     style={{ width: 32, height: 44 }}
                     unoptimized
                   />
                 ) : (
-                  <div className="w-8 h-11 bg-warm-border/20 rounded" />
+                  <div className="w-8 h-11 bg-warm-bg border border-warm-border rounded-lg" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {entry.title}
-                  </p>
+                  <p className="text-sm font-medium truncate">{entry.title}</p>
+                  {entry.creator && (
+                    <p className="text-xs text-warm-text-tertiary truncate">
+                      {entry.creator}
+                    </p>
+                  )}
                 </div>
                 <MediaBadge type={entry.media_type} />
               </div>
@@ -258,45 +296,10 @@ export function StatsView() {
         </div>
       )}
 
-      {/* On this day */}
-      {stats.onThisDay.length > 0 && (
-        <div className="bg-warm-surface border border-warm-gold/20 rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Clock size={16} className="text-warm-gold" />
-            <h3 className="font-medium text-sm">On this day last year</h3>
-          </div>
-          <div className="space-y-2">
-            {stats.onThisDay.map((entry) => (
-              <div key={entry.id} className="flex items-center gap-3">
-                {entry.thumbnail_url ? (
-                  <Image
-                    src={entry.thumbnail_url}
-                    alt=""
-                    width={32}
-                    height={44}
-                    className="rounded object-cover"
-                    style={{ width: 32, height: 44 }}
-                    unoptimized
-                  />
-                ) : (
-                  <div className="w-8 h-11 bg-warm-border/20 rounded" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {entry.title}
-                  </p>
-                </div>
-                <MediaBadge type={entry.media_type} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Empty stats message */}
+      {/* Empty stats */}
       {stats.allTimeCount === 0 && (
         <div className="text-center py-8">
-          <p className="text-warm-text-muted">
+          <p className="text-warm-text-secondary">
             Log your first entry to see your stats come alive.
           </p>
         </div>

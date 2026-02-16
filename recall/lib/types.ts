@@ -48,15 +48,15 @@ export interface UserSettings {
 }
 
 export const MEDIA_TYPE_COLORS: Record<MediaType, string> = {
-  book: "#f59e0b",
-  film: "#ef4444",
-  tv: "#6366f1",
-  podcast: "#22c55e",
-  music: "#8b5cf6",
-  youtube: "#f97316",
-  article: "#14b8a6",
-  live: "#eab308",
-  other: "#6b7280",
+  book: "#D97706",
+  film: "#DC2626",
+  tv: "#4F46E5",
+  podcast: "#059669",
+  music: "#7C3AED",
+  youtube: "#EA580C",
+  article: "#0891B2",
+  live: "#CA8A04",
+  other: "#6B7280",
 };
 
 export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {

@@ -1,55 +1,69 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Star, Calendar } from "lucide-react";
+import { Plus, Film, BookOpen, Music } from "lucide-react";
+import { toast } from "sonner";
+import type { SearchResult, MediaType } from "@/lib/types";
 import { MEDIA_TYPE_COLORS } from "@/lib/types";
 import { MediaBadge } from "./media-badge";
 
-const GHOST_ENTRIES = [
-  {
-    title: "Dune: Part Two",
-    creator: "Denis Villeneuve",
-    type: "film" as const,
-    date: "Mar 12",
-    rating: 5,
-    thumbnail: "https://image.tmdb.org/t/p/w200/8b8R8l88Qje9dn9OE8PY05Nez7.jpg",
-  },
-  {
-    title: "Atomic Habits",
-    creator: "James Clear",
-    type: "book" as const,
-    date: "Feb 28",
-    rating: 4,
-    thumbnail: "https://covers.openlibrary.org/b/id/12547191-M.jpg",
-  },
-  {
-    title: "Severance",
-    creator: "Apple TV+",
-    type: "tv" as const,
-    date: "Feb 20",
-    rating: 5,
-    thumbnail: "https://image.tmdb.org/t/p/w200/pBp2t4gJwNVaVGgjOpLBBMOAcw0.jpg",
-  },
-  {
-    title: "The Joe Rogan Experience",
-    creator: "Joe Rogan",
-    type: "podcast" as const,
-    date: "Feb 15",
-    rating: 3,
-    thumbnail: null,
-  },
-];
-
 interface EmptyStateProps {
   filteredMessage?: string;
+  onEntryLogged?: () => void;
+  onQuickAction?: (type: MediaType) => void;
 }
 
-export function EmptyState({ filteredMessage }: EmptyStateProps) {
+export function EmptyState({
+  filteredMessage,
+  onEntryLogged,
+  onQuickAction,
+}: EmptyStateProps) {
+  const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+
+  useEffect(() => {
+    if (filteredMessage) return;
+    async function fetchSuggestions() {
+      setLoadingSuggestions(true);
+      try {
+        const res = await fetch("/api/suggestions");
+        if (res.ok) {
+          const data = await res.json();
+          setSuggestions(data.suggestions || []);
+        }
+      } catch {
+        // Fallback
+      }
+      setLoadingSuggestions(false);
+    }
+    fetchSuggestions();
+  }, [filteredMessage]);
+
+  async function logSuggestion(item: SearchResult) {
+    try {
+      const res = await fetch("/api/entries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(item),
+      });
+      if (res.ok) {
+        toast.success("Added to your collection \u2713", {
+          description: item.title,
+          duration: 2500,
+        });
+        onEntryLogged?.();
+      }
+    } catch {
+      toast.error("Failed to log entry");
+    }
+  }
+
   if (filteredMessage) {
     return (
       <div className="text-center py-16 animate-fade-in">
-        <p className="text-warm-text-muted text-lg">{filteredMessage}</p>
-        <p className="text-warm-text-muted/50 text-sm mt-2">
+        <p className="text-warm-text-secondary text-lg">{filteredMessage}</p>
+        <p className="text-warm-text-tertiary text-sm mt-2">
           Try adjusting your filters or search for something new to log.
         </p>
       </div>
@@ -57,79 +71,128 @@ export function EmptyState({ filteredMessage }: EmptyStateProps) {
   }
 
   return (
-    <div className="animate-fade-in">
-      {/* Welcome message */}
-      <div className="text-center mb-8">
-        <h2 className="font-serif text-3xl font-semibold text-warm-gold mb-2">
-          Start your story
-        </h2>
-        <p className="text-warm-text-muted text-lg max-w-md mx-auto">
-          Search above to log the first book, film, or show you&apos;ve enjoyed.
-          Every great collection starts with one.
+    <div className="animate-fade-in space-y-8">
+      {/* Welcome */}
+      <div className="text-center">
+        <p className="text-warm-text-secondary text-lg">
+          Your cultural diary starts here
         </p>
       </div>
 
-      {/* Ghost preview cards */}
-      <div className="space-y-3 opacity-100">
-        {GHOST_ENTRIES.map((entry, idx) => (
+      {/* Quick suggestion cards */}
+      <div className="grid grid-cols-3 gap-3">
+        <button
+          onClick={() => onQuickAction?.("film")}
+          className="flex flex-col items-center gap-2 p-4 bg-warm-surface border border-warm-border rounded-xl card-hover"
+        >
           <div
-            key={idx}
-            className="ghost-pulse bg-warm-surface/50 border border-warm-border/30 rounded-xl p-4"
-            style={{ animationDelay: `${idx * 0.5}s` }}
+            className="w-10 h-10 rounded-full flex items-center justify-center"
+            style={{ backgroundColor: `${MEDIA_TYPE_COLORS.film}15` }}
           >
-            <div className="flex gap-3">
-              {entry.thumbnail ? (
-                <Image
-                  src={entry.thumbnail}
-                  alt=""
-                  width={48}
-                  height={68}
-                  className="rounded-lg object-cover shrink-0 opacity-30"
-                  style={{ width: 48, height: 68 }}
-                  unoptimized
-                />
-              ) : (
-                <div className="w-[48px] h-[68px] bg-warm-border/10 rounded-lg shrink-0" />
-              )}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-medium text-sm leading-tight text-warm-text/30">
-                    {entry.title}
-                  </h3>
-                  <span className="flex items-center gap-1 text-xs text-warm-text-muted/30 shrink-0">
-                    <Calendar size={12} />
-                    {entry.date}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <span
-                    className="inline-flex items-center rounded-full text-xs px-2 py-0.5 opacity-30"
-                    style={{
-                      backgroundColor: `${MEDIA_TYPE_COLORS[entry.type]}20`,
-                      color: MEDIA_TYPE_COLORS[entry.type],
-                      border: `1px solid ${MEDIA_TYPE_COLORS[entry.type]}40`,
-                    }}
-                  >
-                    {entry.type.charAt(0).toUpperCase() + entry.type.slice(1)}
-                  </span>
-                  <span className="text-xs text-warm-text-muted/30">
-                    {entry.creator}
-                  </span>
-                </div>
-                <div className="flex items-center gap-0.5 mt-2">
-                  {Array.from({ length: entry.rating }).map((_, i) => (
-                    <Star
-                      key={i}
-                      size={12}
-                      className="fill-warm-gold/20 text-warm-gold/20"
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
+            <Film size={20} style={{ color: MEDIA_TYPE_COLORS.film }} />
           </div>
-        ))}
+          <span className="text-xs font-medium text-warm-text-secondary">
+            Log a film
+          </span>
+        </button>
+        <button
+          onClick={() => onQuickAction?.("book")}
+          className="flex flex-col items-center gap-2 p-4 bg-warm-surface border border-warm-border rounded-xl card-hover"
+        >
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center"
+            style={{ backgroundColor: `${MEDIA_TYPE_COLORS.book}15` }}
+          >
+            <BookOpen size={20} style={{ color: MEDIA_TYPE_COLORS.book }} />
+          </div>
+          <span className="text-xs font-medium text-warm-text-secondary">
+            Log a book
+          </span>
+        </button>
+        <button
+          onClick={() => onQuickAction?.("music")}
+          className="flex flex-col items-center gap-2 p-4 bg-warm-surface border border-warm-border rounded-xl card-hover"
+        >
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center"
+            style={{ backgroundColor: `${MEDIA_TYPE_COLORS.music}15` }}
+          >
+            <Music size={20} style={{ color: MEDIA_TYPE_COLORS.music }} />
+          </div>
+          <span className="text-xs font-medium text-warm-text-secondary">
+            Log an album
+          </span>
+        </button>
       </div>
+
+      {/* Popular right now */}
+      {suggestions.length > 0 && (
+        <div>
+          <h3 className="text-sm font-medium text-warm-text-secondary mb-3">
+            Popular right now
+          </h3>
+          <div className="space-y-2">
+            {suggestions.map((item, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-3 bg-warm-surface border border-warm-border rounded-xl p-3 stagger-fade-in card-hover"
+                style={{ animationDelay: `${idx * 50}ms` }}
+              >
+                {item.thumbnail_url ? (
+                  <Image
+                    src={item.thumbnail_url}
+                    alt=""
+                    width={36}
+                    height={52}
+                    className="rounded-lg object-cover shrink-0"
+                    style={{ width: 36, height: 52 }}
+                    unoptimized
+                  />
+                ) : (
+                  <div className="w-[36px] h-[52px] bg-warm-bg rounded-lg shrink-0 flex items-center justify-center border border-warm-border">
+                    <span className="text-warm-text-tertiary text-sm font-serif">
+                      {item.title.charAt(0)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{item.title}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <MediaBadge type={item.media_type} />
+                    {item.creator && (
+                      <span className="text-xs text-warm-text-tertiary truncate">
+                        {item.creator}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={() => logSuggestion(item)}
+                  className="shrink-0 w-8 h-8 rounded-full bg-coral text-white hover:bg-coral-hover transition-all flex items-center justify-center"
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {loadingSuggestions && (
+        <div className="space-y-2">
+          {[...Array(4)].map((_, i) => (
+            <div
+              key={i}
+              className="h-16 bg-warm-surface border border-warm-border rounded-xl animate-pulse"
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Hint */}
+      <p className="text-center text-sm text-warm-text-tertiary">
+        Tap + to log your first item
+      </p>
     </div>
   );
 }

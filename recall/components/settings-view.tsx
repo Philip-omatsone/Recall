@@ -9,6 +9,7 @@ import {
   Save,
   Check,
   Loader2,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase";
@@ -19,12 +20,18 @@ export function SettingsView() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [email, setEmail] = useState("");
 
   const supabase = createClient();
 
   useEffect(() => {
-    async function fetchSettings() {
+    async function init() {
       try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user?.email) setEmail(user.email);
+
         const res = await fetch("/api/settings");
         if (res.ok) {
           const data = await res.json();
@@ -34,12 +41,12 @@ export function SettingsView() {
           }
         }
       } catch {
-        // Failed silently
+        // Failed
       }
       setLoading(false);
     }
-    fetchSettings();
-  }, []);
+    init();
+  }, [supabase.auth]);
 
   async function saveTmdbKey() {
     setSaving(true);
@@ -68,28 +75,34 @@ export function SettingsView() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="animate-spin text-warm-text-muted" />
+        <Loader2 className="animate-spin text-warm-text-tertiary" />
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {/* Account */}
+      <div className="bg-warm-surface border border-warm-border rounded-xl p-5">
+        <h3 className="font-medium text-warm-text mb-1">Account</h3>
+        <p className="text-sm text-warm-text-secondary">{email}</p>
+      </div>
+
       {/* TMDB API Key */}
       <div className="bg-warm-surface border border-warm-border rounded-xl p-5">
         <div className="flex items-center gap-2 mb-3">
-          <Key size={16} className="text-warm-gold" />
+          <Key size={16} className="text-coral" />
           <h3 className="font-medium">TMDB API Key</h3>
         </div>
-        <p className="text-sm text-warm-text-muted mb-3">
-          Add your own TMDB API key for movie and TV search. Get one free at{" "}
+        <p className="text-sm text-warm-text-secondary mb-3">
+          Add your own TMDB API key for movie and TV search.{" "}
           <a
             href="https://www.themoviedb.org/settings/api"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-warm-gold hover:text-warm-gold-light underline"
+            className="text-coral hover:text-coral-hover underline"
           >
-            themoviedb.org
+            How to get one &rarr;
           </a>
         </p>
         <div className="flex gap-2">
@@ -98,12 +111,12 @@ export function SettingsView() {
             value={tmdbKey}
             onChange={(e) => setTmdbKey(e.target.value)}
             placeholder="Enter your TMDB API key"
-            className="flex-1 px-3 py-2 bg-warm-bg border border-warm-border rounded-lg text-sm text-warm-text placeholder:text-warm-text-muted/40 focus-ring"
+            className="flex-1 px-3 py-2 border border-warm-border rounded-lg text-sm placeholder:text-warm-text-tertiary focus-ring"
           />
           <button
             onClick={saveTmdbKey}
             disabled={saving || tmdbKey === savedTmdbKey}
-            className="px-4 py-2 bg-warm-gold text-warm-bg text-sm font-medium rounded-lg hover:bg-warm-gold-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+            className="px-4 py-2 bg-coral text-white text-sm font-medium rounded-lg hover:bg-coral-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
           >
             {saving ? (
               <Loader2 size={14} className="animate-spin" />
@@ -117,48 +130,46 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Spotify connection (stub) */}
-      <div className="bg-warm-surface border border-warm-border rounded-xl p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <Music size={16} className="text-media-music" />
-          <h3 className="font-medium">Spotify</h3>
+      {/* Connections */}
+      <div className="bg-warm-surface border border-warm-border rounded-xl p-5 space-y-4">
+        <h3 className="font-medium">Connections</h3>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Music size={16} className="text-media-music" />
+            <span className="text-sm">Spotify</span>
+          </div>
+          <span className="text-xs text-warm-text-tertiary bg-warm-bg px-2 py-1 rounded">
+            Coming soon
+          </span>
         </div>
-        <p className="text-sm text-warm-text-muted mb-3">
-          Connect your Spotify account to search and log music directly from
-          your listening history.
-        </p>
-        <button
-          disabled
-          className="px-4 py-2 bg-[#1DB954]/20 text-[#1DB954] text-sm font-medium rounded-lg border border-[#1DB954]/30 opacity-60 cursor-not-allowed"
-        >
-          Connect Spotify (Coming soon)
-        </button>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Youtube size={16} className="text-media-youtube" />
+            <span className="text-sm">YouTube</span>
+          </div>
+          <span className="text-xs text-warm-text-tertiary bg-warm-bg px-2 py-1 rounded">
+            Coming soon
+          </span>
+        </div>
       </div>
 
-      {/* YouTube connection (stub) */}
+      {/* About */}
       <div className="bg-warm-surface border border-warm-border rounded-xl p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <Youtube size={16} className="text-media-youtube" />
-          <h3 className="font-medium">YouTube</h3>
+        <div className="flex items-center gap-2 mb-2">
+          <Info size={16} className="text-warm-text-tertiary" />
+          <h3 className="font-medium">About</h3>
         </div>
-        <p className="text-sm text-warm-text-muted mb-3">
-          Connect your YouTube account to search and log videos you&apos;ve
-          watched.
+        <p className="text-sm text-warm-text-secondary">
+          Recall v1.0 &mdash; Your cultural diary
         </p>
-        <button
-          disabled
-          className="px-4 py-2 bg-red-500/20 text-red-400 text-sm font-medium rounded-lg border border-red-500/30 opacity-60 cursor-not-allowed"
-        >
-          Connect YouTube (Coming soon)
-        </button>
       </div>
 
       {/* Sign out */}
-      <div className="pt-4 border-t border-warm-border">
+      <div className="pt-2">
         <button
           onClick={handleSignOut}
           disabled={signingOut}
-          className="flex items-center gap-2 text-sm text-warm-text-muted hover:text-red-400 transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 text-sm text-warm-text-secondary hover:text-red-500 transition-colors disabled:opacity-50"
         >
           <LogOut size={16} />
           {signingOut ? "Signing out..." : "Sign out"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Star } from "lucide-react";
 
 export function StarRating({
@@ -13,6 +14,15 @@ export function StarRating({
   readonly?: boolean;
   size?: number;
 }) {
+  const [animatingStar, setAnimatingStar] = useState<number | null>(null);
+
+  function handleClick(star: number) {
+    if (!onChange) return;
+    setAnimatingStar(star);
+    onChange(rating === star ? null : star);
+    setTimeout(() => setAnimatingStar(null), 250);
+  }
+
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((star) => (
@@ -20,17 +30,16 @@ export function StarRating({
           key={star}
           type="button"
           disabled={readonly}
-          onClick={() => {
-            if (!onChange) return;
-            onChange(rating === star ? null : star);
-          }}
-          className={`transition-colors ${readonly ? "cursor-default" : "cursor-pointer hover:scale-110"}`}
+          onClick={() => handleClick(star)}
+          className={`transition-transform ${readonly ? "cursor-default" : "cursor-pointer hover:scale-110"} ${
+            animatingStar === star ? "star-pop" : ""
+          }`}
         >
           <Star
             size={size}
             className={
               rating && star <= rating
-                ? "fill-warm-gold text-warm-gold"
+                ? "fill-amber-400 text-amber-400"
                 : "text-warm-border"
             }
           />

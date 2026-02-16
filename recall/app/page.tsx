@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { BookOpen, Film, Music, Headphones } from "lucide-react";
+import { BookOpen, Film, Music, Tv } from "lucide-react";
 
 export default function AuthPage() {
   const [email, setEmail] = useState("");
@@ -42,24 +42,24 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-warm-bg">
       <div className="w-full max-w-sm">
         {/* Brand */}
         <div className="text-center mb-10">
-          <h1 className="font-serif text-5xl font-bold text-warm-gold mb-3">
+          <h1 className="font-serif text-5xl text-coral mb-3">
             Recall
           </h1>
-          <p className="text-warm-text-muted text-lg">
-            Your personal media diary
+          <p className="text-warm-text-secondary text-lg">
+            Your cultural diary
           </p>
         </div>
 
         {/* Floating icons */}
-        <div className="flex justify-center gap-6 mb-8 text-warm-text-muted/40">
+        <div className="flex justify-center gap-6 mb-8 text-warm-text-tertiary">
           <BookOpen className="w-6 h-6" />
           <Film className="w-6 h-6" />
           <Music className="w-6 h-6" />
-          <Headphones className="w-6 h-6" />
+          <Tv className="w-6 h-6" />
         </div>
 
         {/* Auth form */}
@@ -71,7 +71,7 @@ export default function AuthPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-3 bg-warm-surface border border-warm-border rounded-lg text-warm-text placeholder:text-warm-text-muted/50 focus-ring transition-colors"
+              className="w-full px-4 py-3 bg-warm-surface border border-warm-border rounded-xl text-warm-text placeholder:text-warm-text-tertiary focus-ring transition-colors"
             />
           </div>
           <div>
@@ -82,21 +82,21 @@ export default function AuthPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={6}
-              className="w-full px-4 py-3 bg-warm-surface border border-warm-border rounded-lg text-warm-text placeholder:text-warm-text-muted/50 focus-ring transition-colors"
+              className="w-full px-4 py-3 bg-warm-surface border border-warm-border rounded-xl text-warm-text placeholder:text-warm-text-tertiary focus-ring transition-colors"
             />
           </div>
 
           {error && (
-            <p className="text-red-400 text-sm animate-fade-in">{error}</p>
+            <p className="text-red-500 text-sm animate-fade-in">{error}</p>
           )}
           {message && (
-            <p className="text-green-400 text-sm animate-fade-in">{message}</p>
+            <p className="text-success text-sm animate-fade-in">{message}</p>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-warm-gold hover:bg-warm-gold-light text-warm-bg font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 bg-coral hover:bg-coral-hover text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? "..." : isSignUp ? "Create Account" : "Sign In"}
           </button>
@@ -108,7 +108,7 @@ export default function AuthPage() {
             setError(null);
             setMessage(null);
           }}
-          className="w-full mt-4 text-sm text-warm-text-muted hover:text-warm-gold transition-colors"
+          className="w-full mt-4 text-sm text-warm-text-secondary hover:text-coral transition-colors"
         >
           {isSignUp
             ? "Already have an account? Sign in"

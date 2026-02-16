@@ -2,12 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import {
-  X,
-  ExternalLink,
-  Trash2,
-  Calendar,
-} from "lucide-react";
+import { X, ExternalLink, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { MediaEntry } from "@/lib/types";
 import { NOTE_PLACEHOLDERS } from "@/lib/types";
@@ -35,10 +30,7 @@ export function EntryDetail({
 
   const date = new Date(entry.created_at);
 
-  async function saveChanges(
-    newNote?: string,
-    newRating?: number | null
-  ) {
+  async function saveChanges(newNote?: string, newRating?: number | null) {
     setSaving(true);
     try {
       const body: Record<string, unknown> = { id: entry.id };
@@ -80,22 +72,34 @@ export function EntryDetail({
     saveChanges(undefined, newRating);
   }
 
+  // Determine source link label
+  let sourceLabel = "View source";
+  if (entry.source_url) {
+    if (entry.source_url.includes("themoviedb.org")) sourceLabel = "View on TMDB";
+    else if (entry.source_url.includes("openlibrary.org"))
+      sourceLabel = "View on Open Library";
+    else if (entry.source_url.includes("youtube.com"))
+      sourceLabel = "View on YouTube";
+    else if (entry.source_url.includes("spotify.com"))
+      sourceLabel = "View on Spotify";
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in"
         onClick={onClose}
       />
 
       {/* Modal */}
-      <div className="relative bg-warm-surface border border-warm-border rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-scale-in shadow-2xl">
+      <div className="relative bg-warm-surface border border-warm-border rounded-t-2xl md:rounded-2xl w-full md:max-w-md max-h-[90vh] overflow-y-auto animate-slide-up-modal shadow-xl">
         {/* Close button */}
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-2 rounded-full hover:bg-warm-bg transition-colors z-10"
         >
-          <X size={20} className="text-warm-text-muted" />
+          <X size={20} className="text-warm-text-secondary" />
         </button>
 
         {/* Thumbnail */}
@@ -115,22 +119,22 @@ export function EntryDetail({
         <div className="p-6 space-y-4">
           {/* Title & creator */}
           <div>
-            <h2 className="font-serif text-2xl font-semibold leading-tight">
+            <h2 className="font-serif text-2xl leading-tight text-warm-text">
               {entry.title}
             </h2>
             {entry.creator && (
-              <p className="text-warm-text-muted mt-1">{entry.creator}</p>
+              <p className="text-warm-text-secondary mt-1">
+                {entry.creator}
+                {entry.year ? ` \u00b7 ${entry.year}` : ""}
+              </p>
             )}
           </div>
 
           {/* Badges row */}
           <div className="flex items-center flex-wrap gap-2">
             <MediaBadge type={entry.media_type} size="md" />
-            {entry.year && (
-              <span className="text-sm text-warm-text-muted">{entry.year}</span>
-            )}
-            <span className="flex items-center gap-1 text-sm text-warm-text-muted">
-              <Calendar size={14} />
+            <span className="text-sm text-warm-text-tertiary">
+              Logged on{" "}
               {date.toLocaleDateString("en-US", {
                 year: "numeric",
                 month: "long",
@@ -141,13 +145,21 @@ export function EntryDetail({
 
           {/* Rating */}
           <div>
-            <p className="text-xs text-warm-text-muted mb-1.5">Rating</p>
-            <StarRating rating={rating} onChange={handleRatingChange} size={24} />
+            <p className="text-xs text-warm-text-secondary mb-1.5 font-medium">
+              Rating
+            </p>
+            <StarRating
+              rating={rating}
+              onChange={handleRatingChange}
+              size={24}
+            />
           </div>
 
           {/* Note */}
           <div>
-            <p className="text-xs text-warm-text-muted mb-1.5">Note</p>
+            <p className="text-xs text-warm-text-secondary mb-1.5 font-medium">
+              Note
+            </p>
             {editingNote ? (
               <div>
                 <textarea
@@ -156,10 +168,10 @@ export function EntryDetail({
                   maxLength={280}
                   placeholder={NOTE_PLACEHOLDERS[entry.media_type]}
                   autoFocus
-                  className="w-full p-3 bg-warm-bg border border-warm-border rounded-lg text-sm text-warm-text placeholder:text-warm-text-muted/40 focus-ring resize-none h-24"
+                  className="w-full p-3 border border-warm-border rounded-lg text-sm placeholder:text-warm-text-tertiary focus-ring resize-none h-24"
                 />
                 <div className="flex justify-between items-center mt-1.5">
-                  <span className="text-xs text-warm-text-muted">
+                  <span className="text-xs text-warm-text-tertiary">
                     {note.length}/280
                   </span>
                   <div className="flex gap-2">
@@ -168,7 +180,7 @@ export function EntryDetail({
                         setEditingNote(false);
                         setNote(entry.note || "");
                       }}
-                      className="px-3 py-1 text-xs text-warm-text-muted hover:text-warm-text"
+                      className="px-3 py-1 text-xs text-warm-text-secondary hover:text-warm-text"
                     >
                       Cancel
                     </button>
@@ -178,7 +190,7 @@ export function EntryDetail({
                         setEditingNote(false);
                       }}
                       disabled={saving}
-                      className="px-3 py-1 bg-warm-gold text-warm-bg text-xs font-medium rounded-md hover:bg-warm-gold-light transition-colors disabled:opacity-50"
+                      className="px-3 py-1 bg-coral text-white text-xs font-medium rounded-lg hover:bg-coral-hover transition-colors disabled:opacity-50"
                     >
                       Save
                     </button>
@@ -188,12 +200,14 @@ export function EntryDetail({
             ) : (
               <button
                 onClick={() => setEditingNote(true)}
-                className="w-full text-left p-3 bg-warm-bg/50 border border-warm-border/50 rounded-lg text-sm min-h-[48px] hover:border-warm-gold/30 transition-colors"
+                className="w-full text-left p-3 bg-warm-bg border border-warm-border rounded-lg text-sm min-h-[48px] hover:border-coral/30 transition-colors"
               >
                 {note ? (
-                  <span className="italic text-warm-text/80">&ldquo;{note}&rdquo;</span>
+                  <span className="italic text-warm-text-secondary">
+                    &ldquo;{note}&rdquo;
+                  </span>
                 ) : (
-                  <span className="text-warm-text-muted/50">
+                  <span className="text-warm-text-tertiary">
                     Tap to add a note...
                   </span>
                 )}
@@ -207,10 +221,10 @@ export function EntryDetail({
               href={entry.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-sm text-warm-gold hover:text-warm-gold-light transition-colors"
+              className="flex items-center gap-2 text-sm text-coral hover:text-coral-hover transition-colors"
             >
               <ExternalLink size={14} />
-              View source
+              {sourceLabel} &rarr;
             </a>
           )}
 
@@ -218,17 +232,17 @@ export function EntryDetail({
           <div className="pt-4 border-t border-warm-border">
             {confirmDelete ? (
               <div className="flex items-center justify-between">
-                <p className="text-sm text-red-400">Delete this entry?</p>
+                <p className="text-sm text-red-500">Are you sure?</p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setConfirmDelete(false)}
-                    className="px-3 py-1.5 text-sm text-warm-text-muted hover:text-warm-text"
+                    className="px-3 py-1.5 text-sm text-warm-text-secondary hover:text-warm-text"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleDelete}
-                    className="px-3 py-1.5 bg-red-500/20 text-red-400 text-sm font-medium rounded-md hover:bg-red-500/30 transition-colors"
+                    className="px-3 py-1.5 bg-red-50 text-red-600 text-sm font-medium rounded-lg hover:bg-red-100 transition-colors"
                   >
                     Delete
                   </button>
@@ -237,7 +251,7 @@ export function EntryDetail({
             ) : (
               <button
                 onClick={() => setConfirmDelete(true)}
-                className="flex items-center gap-2 text-sm text-warm-text-muted hover:text-red-400 transition-colors"
+                className="flex items-center gap-2 text-sm text-warm-text-tertiary hover:text-red-500 transition-colors"
               >
                 <Trash2 size={14} />
                 Delete entry

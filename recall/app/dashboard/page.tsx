@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import type { MediaEntry } from "@/lib/types";
+import type { MediaEntry, MediaType } from "@/lib/types";
 import { MEDIA_TYPE_LABELS } from "@/lib/types";
 import type { Tab } from "@/components/mobile-nav";
 import { SearchBar } from "@/components/search-bar";
@@ -13,6 +13,35 @@ import { StatsView } from "@/components/stats-view";
 import { SettingsView } from "@/components/settings-view";
 import { MobileNav } from "@/components/mobile-nav";
 import { TopNav } from "@/components/top-nav";
+
+function groupEntriesByDate(entries: MediaEntry[]): Record<string, MediaEntry[]> {
+  const groups: Record<string, MediaEntry[]> = {};
+  const now = new Date();
+  const today = now.toDateString();
+  const yesterday = new Date(now.getTime() - 86400000).toDateString();
+
+  entries.forEach((entry) => {
+    const entryDate = new Date(entry.created_at);
+    const dateStr = entryDate.toDateString();
+
+    let label: string;
+    if (dateStr === today) {
+      label = "Today";
+    } else if (dateStr === yesterday) {
+      label = "Yesterday";
+    } else {
+      label = entryDate.toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+      });
+    }
+
+    if (!groups[label]) groups[label] = [];
+    groups[label].push(entry);
+  });
+
+  return groups;
+}
 
 export default function DashboardPage() {
   const [entries, setEntries] = useState<MediaEntry[]>([]);
@@ -39,7 +68,7 @@ export default function DashboardPage() {
         setTotalCount(data.count || 0);
       }
     } catch {
-      // Failed silently
+      // Failed
     }
     setLoading(false);
   }, [selectedType, dateRange]);
@@ -56,9 +85,17 @@ export default function DashboardPage() {
     }, 100);
   }
 
+  function handleQuickAction(_type: MediaType) {
+    setActiveTab("timeline");
+    setShowMobileSearch(true);
+    setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 100);
+  }
+
   function getFilteredEmptyMessage(): string | undefined {
     if (totalCount === 0 && selectedType === "all" && dateRange === "all") {
-      return undefined; // Full empty state
+      return undefined;
     }
     const typeLabel =
       selectedType !== "all"
@@ -75,20 +112,23 @@ export default function DashboardPage() {
     return `No ${typeLabel.toLowerCase()} logged${dateLabel ? " " + dateLabel : ""}`;
   }
 
+  const dateGroups = groupEntriesByDate(entries);
+  let cardIndex = 0;
+
   return (
     <div className="min-h-screen bg-warm-bg">
       <TopNav activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* Mobile header */}
-      <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-warm-border bg-warm-surface/50 backdrop-blur-md sticky top-0 z-30">
-        <h1 className="font-serif text-xl font-bold text-warm-gold">Recall</h1>
+      <header className="md:hidden flex items-center justify-center px-4 py-3 border-b border-warm-border bg-warm-surface/80 backdrop-blur-md sticky top-0 z-30">
+        <h1 className="font-serif text-xl text-coral">Recall</h1>
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-6 pb-24 md:pb-6">
         {/* Timeline view */}
         {(activeTab === "timeline" || activeTab === "search") && (
           <div className="space-y-5">
-            {/* Search bar - always visible on desktop, togglable on mobile */}
+            {/* Search bar */}
             <div
               className={`${
                 activeTab === "search" || showMobileSearch
@@ -105,7 +145,9 @@ export default function DashboardPage() {
             {activeTab === "timeline" && (
               <>
                 {/* Filters */}
-                {(entries.length > 0 || selectedType !== "all" || dateRange !== "all") && (
+                {(entries.length > 0 ||
+                  selectedType !== "all" ||
+                  dateRange !== "all") && (
                   <FilterBar
                     selectedType={selectedType}
                     onTypeChange={setSelectedType}
@@ -120,23 +162,51 @@ export default function DashboardPage() {
                     {[...Array(5)].map((_, i) => (
                       <div
                         key={i}
-                        className="h-24 bg-warm-surface rounded-xl animate-pulse"
+                        className="h-24 bg-warm-surface border border-warm-border rounded-xl animate-pulse"
                       />
                     ))}
                   </div>
                 ) : entries.length > 0 ? (
-                  <div className="space-y-3">
-                    {entries.map((entry) => (
-                      <EntryCard
-                        key={entry.id}
-                        entry={entry}
-                        onClick={setSelectedEntry}
-                      />
-                    ))}
+                  <div className="space-y-6">
+                    {Object.entries(dateGroups).map(
+                      ([dateLabel, groupEntries]) => (
+                        <div key={dateLabel}>
+                          {/* Date divider */}
+                          <div className="flex items-center gap-3 mb-3">
+                            <span className="text-xs font-medium text-warm-text-tertiary uppercase tracking-wider">
+                              {dateLabel}
+                            </span>
+                            <div className="flex-1 h-px bg-warm-border" />
+                          </div>
+                          {/* Entries */}
+                          <div className="space-y-2">
+                            {groupEntries.map((entry) => {
+                              const idx = cardIndex++;
+                              return (
+                                <div
+                                  key={entry.id}
+                                  className="stagger-fade-in"
+                                  style={{
+                                    animationDelay: `${idx * 50}ms`,
+                                  }}
+                                >
+                                  <EntryCard
+                                    entry={entry}
+                                    onClick={setSelectedEntry}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )
+                    )}
                   </div>
                 ) : (
                   <EmptyState
                     filteredMessage={getFilteredEmptyMessage()}
+                    onEntryLogged={fetchEntries}
+                    onQuickAction={handleQuickAction}
                   />
                 )}
               </>
